@@ -42,17 +42,38 @@ DASH_PROJECT=C:/Users/Hobbie/Desktop/belgeee node C:/Users/Hobbie/Desktop/Claude
 
 ### Kurulumun doğrulandığı noktalar
 
-Panelin kendi ayrıştırıcılarıyla ölçüldü:
+Tabloda iki ölçüm yan yana durur:
 
-| Kontrol | Sonuç |
-|---|---|
-| Workspace işaretleri | 9/11 (taskmaster, planMd, runLoop, claudeMd, masterPrompt, conventions, handoff, runnerPrompt, git) — skor 14 |
-| PLAN gereksinim satırı | 155 (PRD kimliksiz 0, damgasız 0) |
-| Faz özet sayıları | 4 fazın hepsi tablolardan sayılan değerle birebir (`plan-count-drift` yok) |
-| §G düz tablo ↔ görev ağacı | 92 ↔ 92 (`plan-not-imported` yok) |
-| Görev izlenebilirliği | 92/92 görev bir PRD kimliğine bağlı (`orphan-task` yok) |
-| Bağımlılık grafiği | 0 sorun; sıradaki iş `tm 1` |
-| Teşhis taraması | `errors: []`, critical/high bulgu yok |
+- **Yapım öncesi (2026-09-05):** kurulum bittiğinde, `tm 1` başlamadan panelin kendi
+  ayrıştırıcılarıyla alınan ölçüm. Tarihsel kayıttır, değerleri güncellenmez.
+- **2026-09-21 (tm 101 kapanışı):** panel çalıştırılmadan, aşağıdaki komutlarla depodan sayıldı.
+  Yalnız panelin ölçebildiği iki değer (workspace skoru, teşhis taraması) yeniden ölçülmedi.
+
+Güncel durumun asıl kaynağı `PLAN.md` §0 ve Task Master'dır. Bu tablo yeniden sayılmadıkça
+onların gerisinde kalır.
+
+| Kontrol | Yapım öncesi — 2026-09-05 | 2026-09-21 — tm 101 kapanışı |
+|---|---|---|
+| Workspace işaretleri | 9/11 (taskmaster, planMd, runLoop, claudeMd, masterPrompt, conventions, handoff, runnerPrompt, git) — skor 14 | Dokuz işaretin dosyası yerinde; skor yeniden ölçülmedi (panel ölçüsü) |
+| PLAN gereksinim satırı | 155 (PRD kimliksiz 0, damgasız 0) | 155: 155 ✅ · 0 ◐ · 0 ⬜, hepsi `✅ → K…` damgalı |
+| Faz özet sayıları | 4 fazın hepsi tablolardan sayılan değerle birebir (`plan-count-drift` yok) | Birebir: Faz 0–3 için 102 · 32 · 13 · 8 ✅. Dört fazın "Kapanış" hücresi `AÇIK`: Faz 0–2 kapanış denetimleri tm 97–99'u bekliyor, Faz 3 gerçek sunucu ister |
+| §G düz tablo ↔ görev ağacı | 92 ↔ 92 (`plan-not-imported` yok) | 93 ↔ 93 (09.1-b sonradan eklendi, tm 93) |
+| Görev izlenebilirliği | 92/92 görev bir PRD kimliğine bağlı (`orphan-task` yok) | 101/101: 93'ü §G kimliğiyle, 4'ü gereksinim kimliğiyle (tm 94–96, 100), 4'ü PRD §5 bölümüyle (tm 97–99, 101) |
+| Bağımlılık grafiği | 0 sorun; sıradaki iş `tm 1` | 0 geçersiz bağımlılık (101 görev, 147 bağımlılık); 98 done, 3 pending; sıradaki iş `tm 97` |
+| Teşhis taraması | `errors: []`, critical/high bulgu yok | Yeniden ölçülmedi (panel ölçüsü) |
+
+Güncel sütunun sayım komutları (Git Bash; gereksinim desenleri `CONVENTIONS.md` §1.3'tendir, faz
+bazında sayım da orada anlatılır):
+
+```bash
+grep -cE '^\| [0-9]{2}\.[0-9]+\.[0-9]+ ' PLAN.md          # gereksinim satırı: 155
+grep -cE '^\| [0-9]{2}\.[0-9]+\.[0-9]+ .*✅' PLAN.md       # ✅: 155 (◐ ve ⬜ için aynı desen: 0)
+sed -n '/^### Düz tablo/,/^## K\./p' PLAN.md | grep -cE '^\| [0-9]{2}\.[0-9]'   # §G dilimi: 93
+grep -cE '"title": "(§5|[0-9]{2}\.[0-9])' .taskmaster/tasks/tasks.json          # PRD kimlikli görev: 101
+task-master list                                         # Done: 98, Pending: 3
+task-master validate-dependencies                        # geçersiz bağımlılık: 0
+task-master next                                         # sıradaki iş: #97
+```
 
 ## Görev bağlamı ve model seçimi
 
