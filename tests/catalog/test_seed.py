@@ -1,5 +1,6 @@
 """00.6.2 — başlangıç tohumunda en az 8 tür vardır ve açılışta veri dizinine, komutla
-veritabanına yüklenir."""
+veritabanına yüklenir. Açılışta boş katalog tablosunun da yüklenmesi (tm 100):
+`test_bootstrap.py`, `test_fresh_install.py`."""
 
 from pathlib import Path
 

@@ -4,8 +4,9 @@
 gönderimleri kurallar dahilinde fiziksel olarak düzenleyen, emin olamadığında insana soran
 ve yaptığı her işi izlenebilir biçimde loglayan bir belge yönetim platformu.
 
-> **Durum:** belge sözleşmesi ve otonom yapım altyapısı kuruldu. Kod yazımı henüz başlamadı.
-> İlk görev: `tm 1 — 00.1 Uygulama iskeleti`.
+> **Durum:** uygulama yazıldı — PRD'deki 155 gereksinimin hepsi `PLAN.md`'de ✅ ve testlerle
+> kanıtlı. Sırada faz kapanış denetimleri var; Faz 3'ün kapanışı gerçek sunucu ve alan adı bekler
+> (production dağıtımı bu deponun sınırı dışında). Güncel durum ve kanıt: `PLAN.md` §0 ve §K.
 
 ## Belgeler
 
@@ -105,6 +106,25 @@ yaptırır, DoD kapısından geçirir ve `PLAN.md` + `HANDOFF.md` + commit ile k
 **Durdurma:** paneldeki *nazik durdurma*. Panel `.loop-logs/STOP-REQUESTED` bayrağını bırakır,
 script bunu görev sınırında görüp kendi temiz çıkar — çalışan hiçbir pencere kesilmez.
 
+## Yerel kurulum (geliştirme)
+
+Python 3.12 ve SQLite ile; bağımlılıklar `pyproject.toml`'dadır. `cp .env.example .env` yapıp
+yapay zekâ sağlayıcısının anahtarını yazın (`DATABASE_URL` varsayılanı `./data/belgeee.db`), sonra:
+
+```bash
+alembic upgrade head                                # şema
+python -m app.web create-admin --username <ad>      # ilk yönetici (parola gizli sorulur)
+uvicorn app.main:app                                # panel: http://127.0.0.1:8000
+```
+
+**Belge türü kataloğu için ayrı adım yoktur.** Panel (ve bot) açılırken
+`data/KnownDocuments/catalog.yaml` yoksa başlangıç tohumu oraya yazılır; katalog tablosu boşsa bu
+dosya veritabanına yüklenir (8 tür). Tablo doluysa açılış kataloğa dokunmaz: panelde yapılan
+düzenleme korunur. `catalog.yaml`'ı elle düzenlediyseniz değişikliği `python -m app.catalog import`
+yükler; veritabanındaki hâli `python -m app.catalog export` dosyaya yazar. Dosya geçersizse
+hiçbir tür yüklenmez ve açılış logunda hata satırı çıkar. Bu kurulum yolu uçtan uca
+`tests/catalog/test_fresh_install.py`'de sınanır.
+
 ## Üretim dağıtımı (PRD 13.5.1)
 
 Alan adı ve HTTPS ile **tek komutla** dağıtım: PostgreSQL 16, şema göçü, panel ve HTTPS'i
@@ -133,7 +153,8 @@ docker compose --profile production up -d --build
 
 Sırayla `preflight` (ayar denetimi — eksik ya da tutarsız ayarda komut anlaşılır bir hatayla
 durur) → `db` → `migrate` (`alembic upgrade head`) → `app` → `caddy` çalışır. Komut bitince
-`https://<DOMAIN>` açılır; HTTP istekleri HTTPS'e yönlendirilir.
+`https://<DOMAIN>` açılır; HTTP istekleri HTTPS'e yönlendirilir. `app` ilk açılışta başlangıç belge
+türü kataloğunu veritabanına kendisi yükler; ayrı bir katalog adımı yoktur (yukarıda "Yerel kurulum").
 
 **3. İlk yönetici** (panel girişsiz açılmaz; parola terminalden gizli sorulur):
 
@@ -147,7 +168,11 @@ docker compose exec app python -m app.web create-admin --username <ad>
 curl -fsS https://<DOMAIN>/health          # {"status":"ok"}
 curl -sI  http://<DOMAIN>/health           # 308 → https://<DOMAIN>/health
 docker compose --profile production ps -a  # app healthy, migrate exited (0)
+docker compose exec app python -m app.catalog export --file /tmp/katalog.yaml  # "(8 tür)"
 ```
+
+Son komut veritabanındaki kataloğu konteynerin `/tmp`'sine yazar ve tür sayısını söyler; 0 tür
+çıkarsa `docker compose logs app`'teki katalog hata satırına bakın.
 
 **Güncelleme:** `git pull` sonra aynı komut (`docker compose --profile production up -d --build`);
 `migrate` yeni göçleri uygular, veri hacimleri (`data`, `pgdata`, `caddy_data`) korunur.
