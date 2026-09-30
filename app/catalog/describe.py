@@ -404,7 +404,11 @@ def build_description_prompt(
     numbers: dict[str, int] = {}
     for page in pages:
         numbers.setdefault(page.example, len(numbers) + 1)
-    sides = "ön ve arka yüz (front_back)" if entry.sides is Sides.FRONT_BACK else "tek yüz (single)"
+    sides = (
+        "ön ve arka yüz (front_back); iki yüz ayrı sayfalarda ya da aynı sayfada taranmış olabilir"
+        if entry.sides is Sides.FRONT_BACK
+        else "tek yüz (single)"
+    )
     lines = [
         f"Belge türü: {entry.name} (`{entry.slug}`)",
         f"Ülke: {entry.country or 'belirtilmemiş'}",

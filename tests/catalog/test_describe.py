@@ -305,7 +305,10 @@ def test_prompt_for_a_front_back_type_without_country_pages_or_fields(
     prompt = build_description_prompt(entry, [ExamplePage("a.png", 1)])
 
     assert "Ülke: belirtilmemiş\n" in prompt
-    assert "Yüz yapısı: ön ve arka yüz (front_back)\n" in prompt
+    assert (
+        "Yüz yapısı: ön ve arka yüz (front_back); iki yüz ayrı sayfalarda ya da aynı sayfada "
+        "taranmış olabilir\n"
+    ) in prompt
     assert "Beklenen sayfa" not in prompt
     assert "Zorunlu alanlar: yok\n" in prompt
 

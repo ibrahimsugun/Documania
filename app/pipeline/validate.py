@@ -61,6 +61,8 @@ MIN_AGE = 16
 MAX_AGE = 90
 # `sides`: `front_back` türdeki belgenin yüzleri, belgedeki sırasıyla.
 FRONT_BACK_SIDES = (Side.FRONT, Side.BACK)
+# İki yüzü tek sayfada taşıyan tarama da tam bir belgedir (04.1.3).
+BOTH_SIDES_ON_ONE_PAGE = (Side.BOTH,)
 
 
 class ValidationName(enum.StrEnum):
@@ -161,14 +163,17 @@ class SidesMismatch:
             for page, side in zip(self.pages, self.sides, strict=True)
         )
         return (
-            "Yüz doğrulaması (06.5.1, sides): tür önce bir ön, sonra bir arka yüz bekliyor "
-            f"(front, back); bu adayın yüzleri: {faces}."
+            "Yüz doğrulaması (06.5.1, sides): tür önce bir ön, sonra bir arka yüz (front, back) "
+            f"ya da iki yüzü taşıyan tek sayfa (both) bekliyor; bu adayın yüzleri: {faces}."
         )
 
 
 def check_sides(candidate: DocumentCandidate, *, entry: CatalogEntry) -> SidesMismatch | None:
-    """`sides`: `front_back` türde adayın yüzleri tam olarak `(front, back)`; tek yüzlüde geçer."""
-    if entry.sides is not Sides.FRONT_BACK or candidate.sides == FRONT_BACK_SIDES:
+    """`sides`: `front_back` türde adayın yüzleri `(front, back)` ya da iki yüzü taşıyan tek sayfa
+    `(both,)` (04.1.3); tek yüzlüde geçer."""
+    if entry.sides is not Sides.FRONT_BACK:
+        return None
+    if candidate.sides in (FRONT_BACK_SIDES, BOTH_SIDES_ON_ONE_PAGE):
         return None
     pages = tuple(PageRef(page.file_id, page.index) for page in candidate.pages)
     return SidesMismatch(pages, candidate.sides)

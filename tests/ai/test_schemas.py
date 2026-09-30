@@ -189,6 +189,14 @@ def test_unknown_key_is_rejected(path: tuple[str, ...]) -> None:
     assert rejected(data) == [".".join((*path, "confidence")) + ": Extra inputs are not permitted"]
 
 
+def test_both_faces_on_one_page_is_a_side_value() -> None:
+    # 03.1.5: kartın iki yüzü tek sayfada; küme kapalıdır, `both` onun üyesidir.
+    analysis = validate_page_analysis(example(side="both"), known_slugs=SLUGS)
+
+    assert analysis.side is Side.BOTH
+    assert [side.value for side in Side] == ["front", "back", "both", "single", "unknown"]
+
+
 @pytest.mark.parametrize(
     ("key", "value"),
     [
@@ -538,7 +546,7 @@ def test_json_schema_requires_every_key_and_lists_closed_sets() -> None:
     for model in (schema, defs["PagePerson"], defs["PageContact"], defs["FieldReading"]):
         assert model["additionalProperties"] is False
     assert defs["Script"]["enum"] == ["latin", "cyrillic", "arabic", "other"]
-    assert defs["Side"]["enum"] == ["front", "back", "single", "unknown"]
+    assert defs["Side"]["enum"] == ["front", "back", "both", "single", "unknown"]
     language = schema["properties"]["language"]["anyOf"]
     assert language == [
         {"type": "string", "enum": sorted(ISO_639_1_CODES)},

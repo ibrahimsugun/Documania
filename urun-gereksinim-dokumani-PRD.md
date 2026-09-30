@@ -178,6 +178,7 @@ maliyet paneli gerçek rakam gösteriyor.
 | 03.1.2 | Dil ve alfabe tespiti | Her sayfa için `language` (ISO 639-1) ve `script` (`latin`, `cyrillic`, `arabic`, `other`) alanları döner; tanımlı küme dışında değer reddedilir | Must (MVP) |
 | 03.1.3 | Diğer isimler alanı | İkinci ad, baba adı gibi ek isimler `other_names` alanında ayrı olarak döner ve çalışan kaydına taşınır | Must (MVP) |
 | 03.1.4 | İletişim bilgisi alanları | Belgede telefon, e-posta veya adres varsa `contact` alanında döner; yoksa `null`, uydurulmaz | Must (MVP) |
+| 03.1.5 | Tek sayfada iki yüz | Sayfada aynı kartın ön ve arka yüzü birlikte görünüyorsa `side: both` döner; kişi, alan ve MRZ okumaları iki yüzün birleşimidir. Yüzlerin sayfadaki açısı, yönü ve sırası sonucu değiştirmez | Must (MVP) |
 | 03.2.1 | Sağlayıcı soyutlaması | Sağlayıcı `.env` ile değişir; boru hattı kodu değişmez | Must (MVP) |
 | 03.2.2 | Anthropic sağlayıcı | Görüntü + metin girdisiyle şemaya uygun yapılandırılmış çıktı üretir | Must (MVP) |
 | 03.3.1 | OpenAI sağlayıcı iskeleti | Aynı arayüzü uygular ve en az bir gerçek çağrıyla doğrulanır | Should (v1) |
@@ -193,12 +194,15 @@ maliyet paneli gerçek rakam gösteriyor.
 |---|---|---|---|
 | 04.1.1 | Dosya içi gruplama | Ardışık, aynı tür ve aynı kişiye ait sayfalar tek belge adayı olur | Must (MVP) |
 | 04.1.2 | Ön/arka yüz yapısı | `front_back` türlerde ön ve arka sayfa sıralı biçimde eşleşir | Must (MVP) |
+| 04.1.3 | İki yüzü taşıyan sayfa tek başına belgedir | `front_back` türde `side: both` sayfa tek sayfalık tam bir belge adayıdır; hiçbir sayfayla birleşmez, dosyalar arası eşleştirmede eş beklemez ve engel sayılmaz. Sayfa kırpılmaz, döndürülmez, bölünmez; çıktıda da tek sayfadır | Must (MVP) |
+| 04.1.4 | Bir sayfada birden fazla belge | Sayfada birbirinden farklı belgeler birlikte duruyorsa tür, kişi ve alanlar boş döner; sayfa Unknown'a gider ve gerekçe bunu açıkça söyler. Sayfa bölünmez | Must (MVP) |
 | 04.2.1 | Ardışıklık güvenlik kuralı (R6) | Araya başka belge girmiş parçalar otomatik birleştirilmez, gerekçesiyle Unresolved'a gider | Must (MVP) |
 | 04.3.1 | Dosyalar arası gruplama | Yalnız `direct: false` türlerde, aynı partideki ayrı dosyalardaki ön ve arka yüz eşleştirilir | Must (MVP) |
 | 04.3.2 | Belirsiz eşleştirmenin reddi | Aynı türden birden fazla ön yüz varsa eşleştirme yapılmaz, hepsi Unresolved'a gider | Must (MVP) |
 | 04.4.1 | Zorunlu alan okunaklılık kapısı (R1) | Zorunlu alanların biri bile okunaksızsa aday Unreadable olur ve eksik alan adları gerekçeye yazılır | Must (MVP) |
 | 04.4.2 | Kabul kriteri değerlendirmesi | Türün `acceptance_criteria` maddeleri varsa her biri değerlendirilir; karşılanmayan madde Unresolved gerekçesine madde adıyla yazılır. Liste boşsa tek ölçüt 04.4.1'dir | Should (v1) |
 | 04.5.1 | Beklenen sayfa sayısı kontrolü | Aday, türün sayfa aralığı dışındaysa Unresolved olur | Must (MVP) |
+| 04.5.2 | Sayfa sayısında yüz hesabı | `front_back` türde sayfa aralığı yüz sayar: `side: both` sayfa iki yüzdür ve 2–2 aralığını tek başına karşılar. Aralık 2–2 kalır; tek başına gelen ön ya da arka yüz Unresolved olmaya devam eder | Must (MVP) |
 | 04.6.1 | Bilinmeyen tür → aday öneri | Katalogda olmayan belge zorla bir türe atanmaz; aday tür olarak kaydedilir ve Unknown'a gider | Must (MVP) |
 | 04.7.1 | Word/Excel yolu (Attachment) | Word ve Excel analiz edilmez, dönüştürülmez; bağlam çalışanı varsa Hazir'a olduğu gibi kaydedilir, yoksa Unresolved'a gider | Must (MVP) |
 
@@ -455,7 +459,7 @@ TYPE_REJECTED · USER_CONFIRMED · PLAN_RERUN · PLAN_REANALYZED · ARCHIVED · 
 }
 ```
 
-`side`: front · back · single · unknown. `document_type_slug` katalogda bir slug veya null.
+`side`: front · back · both · single · unknown (`both`: kartın iki yüzü aynı sayfada, 03.1.5). `document_type_slug` katalogda bir slug veya null.
 `candidate_type_name` yalnız slug null iken dolar.
 
 `language`: ISO 639-1 kodu (`tr`, `ru`, `sr`, `es`, `en`, `ar` …). `script`: `latin`,
@@ -543,6 +547,9 @@ Her senaryo Faz 0'da otomatik test olur (09.3.2). "Beklenen" sütunu tartışmas
 | S16 | Manuel taşıma tek onayla / iki onayla | Değişiklik yok / taşınır, iki profil güncellenir, olay kullanıcı adıyla |
 | S17 | Telegram: iki ehliyet / tek ehliyet | Seçim sorusu / dosya gönderilir |
 | S18 | Mevcut plandan yeniden çalıştırma | Aynı çıktılar; sağlayıcı çağrılmaz; ikinci dosya yok |
+| S19 | Ehliyetin ön ve arka yüzü tek sayfalık PDF'te (aynı kâğıda fotokopi) | `Hazir/Ad_Soyad-Driving-License.pdf` passthrough, tek sayfa; kuyruk boş |
+| S20 | Aynı sayfa tek JPEG olarak (telefon çekimi) | `wrap_image` ile tek sayfalık PDF; sayfadaki görüntü yüklenen JPEG'in kendisi |
+| S21 | Bir sayfada iki farklı belge (kimlik kartı + ehliyet) | Unknown; gerekçe "Bir sayfada birden fazla belge"; çıktı, çalışan ve aday tür üretilmez |
 
 ---
 

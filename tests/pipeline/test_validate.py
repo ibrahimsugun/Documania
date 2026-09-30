@@ -65,6 +65,7 @@ LICENSE = "serbian_driving_license"  # front_back, 2 sayfa
 PERMIT = "work_permit"  # direct değil, pdf/jpeg/png
 REQUIRED = ("surname", "given_names", "date_of_birth", "document_number", "expiry_date")
 FRONT, BACK, SINGLE, UNKNOWN = Side.FRONT, Side.BACK, Side.SINGLE, Side.UNKNOWN
+BOTH = Side.BOTH
 PDF, JPEG, PNG, DOCX = FileKind.PDF, FileKind.JPEG, FileKind.PNG, FileKind.DOCX
 
 # Kontrol haneleri geçerli, kurgusal TD3 MRZ (Utopia); isteğe bağlı veri tümüyle dolgu.
@@ -215,6 +216,7 @@ def test_page_count_fails_outside_the_expected_range() -> None:
             _candidate((1, _analysis(LICENSE, FRONT)), (2, _analysis(LICENSE, BACK))),
             id="faces-from-two-files",
         ),
+        pytest.param(_sides(LICENSE, BOTH), id="both-faces-on-one-page"),
         pytest.param(_sides(PASSPORT, SINGLE), id="single-sided-type"),
         pytest.param(_sides(PASSPORT, FRONT), id="single-sided-type-ignores-faces"),
     ],
@@ -237,6 +239,9 @@ def test_sides_passes_for_front_then_back_or_a_single_sided_type(
         pytest.param((UNKNOWN,), id="unknown"),
         pytest.param((FRONT, BACK, BACK), id="extra-back"),
         pytest.param((FRONT, FRONT), id="two-fronts"),
+        pytest.param((BOTH, BACK), id="both-then-extra-back"),
+        pytest.param((FRONT, BOTH), id="front-then-both"),
+        pytest.param((BOTH, BOTH), id="two-both-pages"),
     ],
 )
 def test_sides_fails_when_a_front_back_type_is_not_front_then_back(
@@ -256,8 +261,9 @@ def test_sides_reason_names_each_page_with_its_face() -> None:
 
     assert failure is not None
     assert failure.reason == (
-        "Yüz doğrulaması (06.5.1, sides): tür önce bir ön, sonra bir arka yüz bekliyor (front, "
-        "back); bu adayın yüzleri: dosya 7, sayfa 1: back; dosya 7, sayfa 2: front."
+        "Yüz doğrulaması (06.5.1, sides): tür önce bir ön, sonra bir arka yüz (front, back) ya da "
+        "iki yüzü taşıyan tek sayfa (both) bekliyor; bu adayın yüzleri: dosya 7, sayfa 1: back; "
+        "dosya 7, sayfa 2: front."
     )
 
 

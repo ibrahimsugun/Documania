@@ -25,8 +25,9 @@ Bu üç kural her alan için geçerlidir ve aşağıdaki alan açıklamalarını
   doğum tarihini yaştan ya da numaradan, ismi e-posta adresinden çıkarma. Yabancıya verilmiş bir
   oturma izninde kişinin uyruğu belgeyi veren ülke değildir. Fotoğraftaki yüzden kişi, yaş veya
   uyruk çıkarma.
-- Önceki sayfanın özetindeki veya başka bir belgedeki değerleri bu sayfaya taşıma. Bir kartın arka
-  yüzünde isim yazmıyorsa o sayfanın `person.surname` değeri `null`dır.
+- Önceki sayfanın özetindeki veya başka bir belgedeki değerleri bu sayfaya taşıma. Sayfa kartın
+  yalnız arka yüzünü taşıyor ve orada isim yazmıyorsa o sayfanın `person.surname` değeri `null`dır.
+  Kartın iki yüzü de bu sayfadaysa (`side: both`) iki yüzde yazılı olan her değer bu sayfadadır.
 - MRZ satırlarını ve görünen metni birbiriyle düzeltme, birinden ötekini doldurma; ikisini ayrı
   ayrı, gördüğün gibi aktar. Karşılaştırmayı sistem yapar.
 - Mesajda metin katmanı verilmişse onu okumana yardımcı olarak kullan, ama yalnız görüntüde de
@@ -82,9 +83,17 @@ anahtar eklenmez.
   olmayan bir alfabeyle ve ayrıca Latin harfleriyle yazıyorsa Latin olmayan alfabeyi yaz. Metin
   yoksa `null`.
 - `document_type_slug` ve `candidate_type_name`: kural 3.
-- `side`: katalogda yüz yapısı `front_back` olan türde sayfa ön yüzse `front`, arka yüzse `back`;
-  tek yüzlü türde `single`. Katalog dışı belgede kartın ön/arka yüzü açıkça belliyse `front` veya
-  `back`, tek yüzlüyse `single`. Hangisi olduğu anlaşılmıyorsa `unknown`.
+- `side`: kart biçimli bir belgede sayfada aynı kartın **hem ön hem arka yüzü birlikte** görünüyorsa `both`
+  (iki yüz aynı sayfaya fotokopi edilmiş veya birlikte fotoğraflanmıştır; yan yana, alt alta, eğik, baş
+  aşağı, yan çevrilmiş ya da arka yüz önce gelecek biçimde durabilir — yön ve sıra önemli değildir,
+  döndürülmüş yazıyı da oku). `both` sayfada `person`, `fields` ve `mrz_lines` iki yüzün birleşiminden
+  okunur: yüzlerden birinde yazılı olan değer bu sayfada yazılıdır. Sayfada kartın yalnız ön yüzü varsa
+  `front`, yalnız arka yüzü varsa `back`; tek yüzlü belgede `single`. Hangisi olduğu anlaşılmıyorsa
+  `unknown`. Bu değerler katalogdaki türlerde de katalog dışı belgede de aynı anlamdadır.
+  Sayfada **birbirinden farklı iki belge** (ör. bir kimlik kartı ve bir sürücü belgesi) birlikte
+  duruyorsa bu `both` değildir: `document_type_slug: null`, `candidate_type_name: null`,
+  `side: unknown` yap, `person` ve `fields` değerlerini boş bırak ve `notes`'a
+  `Sayfada birden fazla belge var: <gördüğün belge türleri>` yaz.
 - `continues_previous_page`: bu sayfa önceki sayfadaki belgenin devamıysa (aynı kartın öteki yüzü,
   aynı belgenin sonraki sayfası) `true`. Yalnız önceki sayfa özeti ve bu sayfanın içeriği bunu
   açıkça gösteriyorsa `true` yaz; önceki sayfa özeti yoksa veya emin değilsen `false`.

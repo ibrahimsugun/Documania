@@ -39,6 +39,7 @@ from app.db.models import (
 from app.events import EventType
 from app.pipeline.analyze import analyze_upload
 from app.pipeline.group import (
+    MULTIPLE_DOCUMENTS_NOTE,
     AmbiguousPairing,
     AttachmentFile,
     AttachmentWithoutContext,
@@ -482,6 +483,113 @@ def test_consecutive_cards_pair_in_order() -> None:
 
     assert _layout(grouping) == [(0, 1), (2, 3)]
     assert [candidate.sides for candidate in grouping.candidates] == [(Side.FRONT, Side.BACK)] * 2
+
+
+def _both(index: int, *, slug: str = LICENSE, continues: bool = False) -> GroupingPage:
+    # Kartın iki yüzü tek sayfada: kişi değerleri de bu sayfadadır.
+    return _page(index, slug, side="both", continues=continues)
+
+
+def test_page_showing_both_faces_is_a_complete_document_on_its_own() -> None:
+    # 04.1.3 + 04.5.2: tek sayfa, 2–2 aralığını iki yüzle karşılar; hiçbir hüküm taşımaz.
+    grouping = _across(_file(1, _both(0)))
+
+    (candidate,) = grouping.candidates
+    assert candidate.sides == (Side.BOTH,)
+    assert (
+        candidate.contiguity_violation,
+        candidate.ambiguous_pairing,
+        candidate.page_count_violation,
+        candidate.unknown_type,
+    ) == (None, None, None, None)
+
+
+def test_nothing_joins_a_page_showing_both_faces() -> None:
+    # Ardından gelen arka yüz "devam" dese de katılmaz; eksik parça olarak 04.5'e takılır.
+    grouping = _across(_file(1, _both(0), _back(1), _front(2), _both(3, continues=True)))
+
+    candidates = grouping.files[0].candidates
+    assert [tuple(page.index for page in candidate.pages) for candidate in candidates] == [
+        (0,),
+        (1,),
+        (2,),
+        (3,),
+    ]
+    assert [candidate.page_count_violation is None for candidate in candidates] == [
+        True,
+        False,
+        False,
+        True,
+    ]
+
+
+def test_page_showing_both_faces_is_never_a_piece_of_a_split_card() -> None:
+    # R6 yalnız "biri ön, öteki arka" parçalarını arar; iki yüzlü sayfa tamdır.
+    grouping = _group(_both(0), _page(1, PASSPORT), _back(2, continues=False))
+
+    assert _violations(grouping) == [None, None, None]
+
+
+def test_page_showing_both_faces_does_not_block_pairing_across_files() -> None:
+    # Aynı türün iki yüzlü taraması ve katalog dışı iki yüzlü bir kart partide dururken, başka
+    # bir kartın ayrı dosyalardaki ön ve arka yüzü tek anlamlı eşleşir.
+    foreign = _page(0, None, side="both", candidate_type_name="Bosnian Identity Card", fields={})
+    grouping = _across(
+        _file(1, _front(0)),
+        _file(2, _back(0, continues=False)),
+        _file(3, _both(0)),
+        _file(4, foreign),
+    )
+
+    (paired,) = grouping.cross_file_candidates
+    assert _refs(paired) == [(1, 0), (2, 0)]
+    assert _marked(grouping) == {}
+    assert [candidate.page_count_violation for candidate in grouping.candidates] == [None] * 3
+
+
+def test_single_sided_type_counts_a_both_page_as_one_page() -> None:
+    # `both` yalnız `front_back` türde iki yüz sayılır; tek yüzlü türde sayfa sayısı sayfadır.
+    grouping = _across(_file(1, _page(0, PERMIT, side="both")))
+
+    (candidate,) = grouping.candidates
+    assert candidate.page_count_violation is None
+
+
+def test_page_with_several_documents_goes_to_unknown_with_its_own_reason() -> None:
+    # 04.1.4: tür, kişi ve alanlar boş; not sabit önekle başlar. Sayfa bölünmez (K11).
+    page = _page(
+        0,
+        None,
+        side="unknown",
+        person=NO_PERSON,
+        fields={},
+        notes=f"{MULTIPLE_DOCUMENTS_NOTE} kimlik kartı, sürücü belgesi",
+    )
+
+    (candidate,) = _group(page).candidates
+
+    assert candidate.unknown_type == UnknownDocumentType(
+        pages=(PageRef(FILE_ID, 0),), multiple_documents=True
+    )
+    assert candidate.unknown_type.queue is QueueKind.UNKNOWN
+    assert candidate.unknown_type.reason == (
+        "Bir sayfada birden fazla belge (04.1.4): bu adayın (dosya 7, sayfa 1) sayfasında "
+        "birbirinden farklı belgeler birlikte duruyor. Sayfa bölünmez ve kırpılmaz; belgeler ayrı "
+        "ayrı taranıp yeniden yüklenmelidir."
+    )
+
+
+def test_several_documents_note_does_not_override_a_determined_type() -> None:
+    # Önek yalnız türü hiç belirlenmemiş adayda hüküm verir; katalog türü ve aday tür etkilenmez.
+    noted = f"{MULTIPLE_DOCUMENTS_NOTE} iki kart"
+    grouping = _group(
+        _page(0, PERMIT, notes=noted),
+        _page(1, None, candidate_type_name="Bosnian Identity Card", fields={}, notes=noted),
+    )
+
+    known, proposed = grouping.candidates
+    assert known.unknown_type is None
+    assert proposed.unknown_type is not None and proposed.unknown_type.multiple_documents is False
 
 
 def test_back_before_front_is_not_paired() -> None:

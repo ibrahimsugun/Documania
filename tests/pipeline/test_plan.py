@@ -2393,8 +2393,9 @@ def test_front_back_card_without_its_back_goes_to_unresolved_and_opens_nobody(
     document = _plan(session, layout, upload, catalog=catalog)
 
     sides = (
-        "Yüz doğrulaması (06.5.1, sides): tür önce bir ön, sonra bir arka yüz bekliyor (front, "
-        f"back); bu adayın yüzleri: dosya {file_id}, sayfa 1: front."
+        "Yüz doğrulaması (06.5.1, sides): tür önce bir ön, sonra bir arka yüz (front, back) ya da "
+        f"iki yüzü taşıyan tek sayfa (both) bekliyor; bu adayın yüzleri: dosya {file_id}, sayfa 1: "
+        "front."
     )
     page_count = (
         f"Beklenen sayfa sayısı kontrolü (04.5.1): bu aday 1 sayfa (dosya {file_id}, sayfa 1) "

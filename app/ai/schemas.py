@@ -94,10 +94,16 @@ class Script(enum.StrEnum):
 
 
 class Side(enum.StrEnum):
-    """Sayfanın belge içindeki yüzü; `front_back` türlerde ön/arka eşleşmesine girer (04.1.2)."""
+    """Sayfanın belge içindeki yüzü; `front_back` türlerde ön/arka eşleşmesine girer (04.1.2).
+
+    `both` (03.1.5): aynı kartın ön ve arka yüzü tek sayfadadır — iki yüz aynı kâğıda fotokopi
+    edilmiş ya da birlikte fotoğraflanmıştır; yüzlerin sayfadaki açısı, yönü ve sırası önemsizdir.
+    Böyle sayfa tek başına tam bir belgedir (04.1.3).
+    """
 
     FRONT = "front"
     BACK = "back"
+    BOTH = "both"
     SINGLE = "single"
     UNKNOWN = "unknown"
 

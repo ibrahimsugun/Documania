@@ -40,6 +40,7 @@ from app.catalog import (
 )
 from app.catalog.prompt_builder import NO_TYPES_TEXT
 from app.config import load_settings
+from app.pipeline.group import MULTIPLE_DOCUMENTS_NOTE
 from tests.ai.payloads import analysis_payload
 from tests.ai.test_anthropic_provider import FakeApi, message, tool_use
 from tests.fixtures.gen import make_half_filled_image_bytes
@@ -233,7 +234,9 @@ def test_front_back_type_and_page_range_and_empty_required_fields() -> None:
     # Yüz değerlerinin ve boş `fields`'ın anlamı talimatta bir kez yazılıdır; katalog yalnız
     # değeri taşır (11.4.1).
     fields = flat(section(TEMPLATE, "## Yanıt alanları"))
-    assert "yüz yapısı `front_back` olan türde" in fields
+    # 03.1.5 / 04.1.4: iki yüz tek sayfada `both`; farklı belgeler için gruplamanın tanıdığı önek.
+    assert "**hem ön hem arka yüzü birlikte** görünüyorsa `both`" in fields
+    assert f"`{MULTIPLE_DOCUMENTS_NOTE} <gördüğün belge türleri>`" in fields
     assert "`fields` boş nesnedir" in fields
 
 

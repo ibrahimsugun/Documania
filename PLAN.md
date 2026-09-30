@@ -8,7 +8,7 @@
 
 | Faz | PRD | Genel durum | Must sayacı | Kapanış |
 | --- | --- | --- | --- | --- |
-| Faz 0 — MVP | §5.1 | 102 ✅ · 0 ◐ · 0 ⬜ · 0 🔒 | 98/98 Must | AÇIK |
+| Faz 0 — MVP | §5.1 | 106 ✅ · 0 ◐ · 0 ⬜ · 0 🔒 | 102/102 Must | AÇIK |
 | Faz 1 — v1 | §5.2 | 32 ✅ · 0 ◐ · 0 ⬜ · 0 🔒 | 21/21 Must | AÇIK |
 | Faz 2 — v2 | §5.3 | 13 ✅ · 0 ◐ · 0 ⬜ · 0 🔒 | 0/0 Must | AÇIK |
 | Faz 3 — Enterprise | §5.4 | 8 ✅ · 0 ◐ · 0 ⬜ · 0 🔒 | 0/0 Must | AÇIK |
@@ -119,6 +119,7 @@ panelde `plan-count-drift` bulgusu doğurur.
 | 03.1.2 | Dil ve alfabe tespiti | Must (MVP) | ✅ → K03.1 |
 | 03.1.3 | Diğer isimler alanı | Must (MVP) | ✅ → K03.1 |
 | 03.1.4 | İletişim bilgisi alanları | Must (MVP) | ✅ → K03.1 |
+| 03.1.5 | Tek sayfada iki yüz | Must (MVP) | ✅ → K03.1 |
 | 03.2.1 | Sağlayıcı soyutlaması | Must (MVP) | ✅ → K03.2 |
 | 03.2.2 | Anthropic sağlayıcı | Must (MVP) | ✅ → K03.2 |
 | 03.3.1 | OpenAI sağlayıcı iskeleti | Should (v1) | ✅ → K03.3 |
@@ -134,12 +135,15 @@ panelde `plan-count-drift` bulgusu doğurur.
 | --- | --- | --- | --- |
 | 04.1.1 | Dosya içi gruplama | Must (MVP) | ✅ → K04.1 |
 | 04.1.2 | Ön/arka yüz yapısı | Must (MVP) | ✅ → K04.1 |
+| 04.1.3 | İki yüzü taşıyan sayfa tek başına belgedir | Must (MVP) | ✅ → K04.1 |
+| 04.1.4 | Bir sayfada birden fazla belge | Must (MVP) | ✅ → K04.1 |
 | 04.2.1 | Ardışıklık güvenlik kuralı (R6) | Must (MVP) | ✅ → K04.2 |
 | 04.3.1 | Dosyalar arası gruplama | Must (MVP) | ✅ → K04.3 |
 | 04.3.2 | Belirsiz eşleştirmenin reddi | Must (MVP) | ✅ → K04.3 |
 | 04.4.1 | Zorunlu alan okunaklılık kapısı (R1) | Must (MVP) | ✅ → K04.4 |
 | 04.4.2 | Kabul kriteri değerlendirmesi | Should (v1) | ✅ → K04.4 |
 | 04.5.1 | Beklenen sayfa sayısı kontrolü | Must (MVP) | ✅ → K04.5 |
+| 04.5.2 | Sayfa sayısında yüz hesabı | Must (MVP) | ✅ → K04.5 |
 | 04.6.1 | Bilinmeyen tür → aday öneri | Must (MVP) | ✅ → K04.6 |
 | 04.7.1 | Word/Excel yolu (Attachment) | Must (MVP) | ✅ → K04.7 |
 

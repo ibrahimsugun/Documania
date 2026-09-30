@@ -622,6 +622,51 @@ def driving_license_pages(
     return front, back
 
 
+def driving_license_both_sides_page(
+    person: SyntheticPerson,
+    *,
+    document_number: str,
+    expiry_date: date,
+    blurred: Iterable[str] = (),
+) -> SyntheticPage:
+    """Sırbistan ehliyetinin ön ve arka yüzü TEK sayfada (03.1.5): iki yüz aynı kâğıda fotokopi
+    edilmiş. Zorunlu alanların hepsi ve arka yüzün sınıf tablosu bu sayfadadır; yanıt `side: both`.
+    """
+    return document_page(
+        "serbian_driving_license",
+        title="VOZAČKA DOZVOLA / DRIVING LICENCE",
+        person=person,
+        document_number=document_number,
+        expiry_date=expiry_date,
+        shows=("surname", "given_names", "date_of_birth", "document_number", "expiry_date"),
+        blurred=blurred,
+        side="both",
+        language="sr",
+        script="latin",
+        extra_lines=("Kategorije / Categories: AM, B",),
+        notes="Kartın ön ve arka yüzü aynı sayfada birlikte görünüyor.",
+    )
+
+
+MULTIPLE_DOCUMENTS_NOTES = (
+    "Sayfada birden fazla belge var: Sırbistan kimlik kartı, Sırbistan sürücü belgesi"
+)
+
+
+def multiple_documents_page() -> SyntheticPage:
+    """Aynı kâğıda birbirinden farklı iki belge fotokopi edilmiş (04.1.4): analizci türü, kişiyi ve
+    alanları boş bırakır, notunu sabit önekle yazar."""
+    return document_page(
+        None,
+        title="LIČNA KARTA / VOZAČKA DOZVOLA",
+        side="unknown",
+        language="sr",
+        script="latin",
+        extra_lines=("Kategorije / Categories: AM, B",),
+        notes=MULTIPLE_DOCUMENTS_NOTES,
+    )
+
+
 def residence_card_pages(
     person: SyntheticPerson,
     *,

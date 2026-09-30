@@ -160,7 +160,7 @@ def test_side_values_are_explained_once_in_the_template_not_per_type() -> None:
 
     assert "`front_back`" in text and "`single`" in text
     assert "`front` veya `back`" not in text and "değeri `single`" not in text
-    assert "katalogda yüz yapısı `front_back` olan türde" in template
+    assert "yalnız ön yüzü varsa `front`, yalnız arka yüzü varsa `back`" in template
     assert "Türün zorunlu alanı yoksa" in template
 
 

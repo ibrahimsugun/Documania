@@ -1,6 +1,6 @@
 """Dosya içi ve dosyalar arası gruplama, ön/arka yüz eşleşmesi, ardışıklık güvenlik kuralı,
 belirsiz eşleştirmenin reddi, beklenen sayfa sayısı kontrolü, bilinmeyen tür ve Word/Excel eki
-yolu — PRD 04.1.1, 04.1.2, 04.2.1, 04.3.1, 04.3.2, 04.5.1, 04.6.1, 04.7.1.
+yolu — PRD 04.1.1, 04.1.2, 04.1.3, 04.1.4, 04.2.1, 04.3.1, 04.3.2, 04.5.1, 04.5.2, 04.6.1, 04.7.1.
 
 Bir dosyanın analiz edilmiş sayfaları `pages.index` sırasıyla **belge adaylarına** ayrılır (§4:
 karar motorunun aynı belgeye ait olduğuna hükmettiği sayfa grubu). Sayfa açık adaya ancak aşağıdaki
@@ -23,6 +23,10 @@ koşulların hepsi sağlanırsa katılır; biri bile sağlanmazsa yeni aday baş
    Tek yüzlü ve katalog dışı türde yüz sınır değildir. Sayfa sayısı sınırı gruplamada uygulanmaz:
    sınırda bölmek geçerli görünen yanlış belgeler üretirdi; aralık dışı aday 04.5'te Unresolved
    olur. Katalogda bulunmayan slug'ın yüz yapısı bilinmediği için gruplanmaz.
+   **İki yüzü taşıyan sayfa (04.1.3):** `side: both` sayfa — aynı kartın ön ve arka yüzü tek kâğıda
+   fotokopi edilmiş ya da birlikte fotoğraflanmış — `front_back` türde tek başına tam bir belgedir:
+   hiçbir sayfa ona katılmaz, o da hiçbir adaya katılmaz. Ardından gelen ayrı bir arka yüz eksik
+   parça olarak kalır. Sayfa kırpılmaz, döndürülmez, bölünmez (K11); çıktıda da tek sayfadır.
 5. **Aynı kişi:** iki sayfada da yazılı hiçbir kimlik değeri çelişmez — belge numarası (§20.2.1
    normalizasyonu), doğum tarihi, soyad, ad ve orijinal yazım. İsimlerde harf büyüklüğü, aksan,
    noktalama ve kelime sırası farkı yok sayılır; kelime kümelerinden biri ötekini kapsamıyorsa
@@ -61,11 +65,13 @@ partide eşi olmayan tam bir ön ve bir arka yüzü vardır (tamamlanmış çift
 kuralına takılan parça sayılır), ikisi ayrı dosyalardadır, 5. koşuldaki kimlik değerleri çelişmez
 ve partide başka yüz olabilecek sayfa yoktur:
 
-- türün yüzü ön ya da arka okunmamış (`single`/`unknown`) sayfası;
+- türün yüzü ön ya da arka okunmamış (`single`/`unknown`) sayfası — iki yüzü taşıyan (`both`) sayfa
+  tamamlanmış çift gibidir, eş beklemez ve engel değildir;
 - analizi olmayan sayfa — içeriği bilinmez;
 - katalog türü verilmemiş (türü belirlenemeyen, aday tür adlı ya da slug'ı katalogda olmayan) ve
   tek yüzlü okunmamış sayfa — analizci emin olmadığı türü aday tür adıyla yazar (03.4), kartın
-  emin olunmayan yüzü böyle görünür.
+  emin olunmayan yüzü böyle görünür. İki yüzü birden taşıyan (`both`) katalog dışı sayfa başka bir
+  kartın eksik yüzü olamaz, engel sayılmaz.
 
 Başka katalog türü, tek yüzlü katalog dışı belge ve boş sayfa engel değildir.
 
@@ -83,6 +89,9 @@ başka bir kuralla (04.2.1/04.3.2) zaten işaretlenmemiş ve katalogda türü be
 sayfa sayısı türün `expected_pages` aralığıyla (§8.6) karşılaştırılır — `direct: false` türde
 eşleşememiş tek ön ya da tek arka yüz (04.3.2'nin hüküm vermediği, eşleşebilecek karşı yüzün hiç
 olmadığı durum) tam burada yakalanır. Aralık tanımlı değilse (`expected_pages: null`) sınır yoktur.
+`front_back` türde aralık **yüz** sayar (04.5.2): iki yüzü taşıyan (`both`) sayfa iki yüz sayılır,
+tek sayfalık böyle bir aday 2–2 aralığını karşılar. Aralık 2–2 kalır ki tek başına gelen ön ya da
+arka yüz bu kuralla yakalanmaya devam etsin.
 Dışındaysa aday `page_count_violation` taşır ve Unresolved'a gider; aday bölünmez ya da otomatik
 tamamlanmaz. Gerekçe (`PageCountViolation.reason`) sayfa sayısını ve beklenen aralığı yazar; kişisel
 değer taşımaz. Katalog dışı ve türü belirlenemeyen aday (04.6.1'in) yargılanmaz.
@@ -93,6 +102,9 @@ tür adı yazdığı, türünü hiç belirleyemediği ya da analizde yazılan sl
 katalog türüne, aday tür adına ya da en yakın türe eşlenmez, slug'ı boş kalır. Yukarıdaki kurallar
 katalog türünün yapısına dayandığı için bu adayı yargılamaz; hüküm tektir. Gerekçe
 (`UnknownDocumentType.reason`) sayfaları ve önerilen aday tür adını yazar; kişisel değer taşımaz.
+**Bir sayfada birden fazla belge (04.1.4):** analizci sayfada birbirinden farklı iki belge görürse
+türü, kişiyi ve alanları boş bırakır ve notunu `MULTIPLE_DOCUMENTS_NOTE` önekiyle başlatır. Sayfa
+bölünmez, kırpılmaz (K11); aday Unknown'a gider ve gerekçesi bunu açıkça söyler.
 
 **Word/Excel eki (04.7.1, K2):** hiç sayfası olmayan dosya (K2: Word/Excel render/analiz
 edilmez) içerik imzasından (`detect_file_kind`) tespit edilir; katalogda `analyze: false` olan ve
@@ -146,6 +158,12 @@ from app.storage import DataLayout, UnsupportedFileTypeError, detect_file_kind
 _NUMBER_SEPARATORS = re.compile(r"[\s./-]+")
 _NON_WORD = re.compile(r"[\W_]+")
 _NAME_FIELDS = ("surname", "given_names", "original_script_name")
+# 04.1.4: analizcinin "bir sayfada birden fazla belge" notunun sabit öneki (talimat, `side`).
+MULTIPLE_DOCUMENTS_NOTE = "Sayfada birden fazla belge var:"
+# 04.1.3: tamamlanmış belgenin yüzleri — ön+arka çifti ya da iki yüzlü tek sayfa; eş beklemez.
+_COMPLETE_FACES = ((Side.FRONT, Side.BACK), (Side.BOTH,))
+# Başka bir kartın eksik yüzü olamayacak sayfa yüzleri: tek yüzlü belge ve iki yüzü taşıyan sayfa.
+_NOT_A_LONE_FACE = (Side.SINGLE, Side.BOTH)
 # Adayın partideki yeri: (dosya sırası, dosyadaki aday sırası).
 _Slot = tuple[int, int]
 
@@ -304,11 +322,18 @@ class UnknownDocumentType:
     candidate_type_name: str | None = None
     document_type_slug: str | None = None
     candidate_type_id: int | None = None
+    multiple_documents: bool = False
 
     @property
     def reason(self) -> str:
         """Değer taşımayan gerekçe; sayfalar dosya kimliği ve 1'den başlayan sayfa numarasıyla."""
         subject = f"Bilinmeyen belge türü (04.6.1): bu adayın ({_page_refs(self.pages)})"
+        if self.multiple_documents:
+            return (
+                f"Bir sayfada birden fazla belge (04.1.4): bu adayın ({_page_refs(self.pages)}) "
+                "sayfasında birbirinden farklı belgeler birlikte duruyor. Sayfa bölünmez ve "
+                "kırpılmaz; belgeler ayrı ayrı taranıp yeniden yüklenmelidir."
+            )
         if self.candidate_type_name is not None:
             name = " ".join(self.candidate_type_name.split())
             finding = f'türü katalogda yok; önerilen aday tür: "{name}".'
@@ -548,7 +573,7 @@ def group_across_files(groupings: Iterable[FileGrouping], *, catalog: Catalog) -
         for candidate in grouping.candidates
         if _catalog_entry(candidate, catalog) is None
         for page in candidate.pages
-        if page.analysis.side is not Side.SINGLE
+        if page.analysis.side not in _NOT_A_LONE_FACE
     )
     cross_file: list[DocumentCandidate] = []
     paired: set[_Slot] = set()
@@ -772,7 +797,7 @@ def _unpaired_faces(files: Sequence[FileGrouping], catalog: Catalog) -> list[_Ty
                 faces.fronts[file_position, position] = candidate
             elif candidate.sides == (Side.BACK,):
                 faces.backs[file_position, position] = candidate
-            elif candidate.sides != (Side.FRONT, Side.BACK):
+            elif candidate.sides not in _COMPLETE_FACES:
                 faces.unoriented.extend(_page_ref(page) for page in candidate.pages)
     return list(by_type.values())
 
@@ -816,7 +841,7 @@ def _mark_page_count_violations(
             continue
         entry = _catalog_entry(candidate, catalog)
         limit = entry.expected_pages if entry is not None else None
-        count = len(candidate.pages)
+        count = len(candidate.pages) if entry is None else _face_count(candidate, entry)
         if limit is not None and not (limit.min <= count <= limit.max):
             marked.append(
                 replace(
@@ -846,10 +871,28 @@ def _mark_unknown_types(
                 pages=tuple(_page_ref(page) for page in candidate.pages),
                 candidate_type_name=candidate.candidate_type_name,
                 document_type_slug=candidate.document_type_slug,
+                multiple_documents=_shows_multiple_documents(candidate),
             ),
         )
         for candidate in candidates
     )
+
+
+def _shows_multiple_documents(candidate: DocumentCandidate) -> bool:
+    # 04.1.4: yalnız türü hiç belirlenmemiş adayda; analizcinin sabit önekli notu (talimat, `side`).
+    if candidate.document_type_slug is not None or candidate.candidate_type_name is not None:
+        return False
+    return any(
+        (page.analysis.notes or "").lstrip().startswith(MULTIPLE_DOCUMENTS_NOTE)
+        for page in candidate.pages
+    )
+
+
+def _face_count(candidate: DocumentCandidate, entry: CatalogEntry) -> int:
+    """04.5.2: `front_back` türde aralık yüz sayar — iki yüzü taşıyan (`both`) sayfa iki yüzdür."""
+    if entry.sides != Sides.FRONT_BACK:
+        return len(candidate.pages)
+    return sum(2 if page.analysis.side is Side.BOTH else 1 for page in candidate.pages)
 
 
 def _catalog_entry(candidate: DocumentCandidate, catalog: Catalog) -> CatalogEntry | None:
@@ -1004,6 +1047,8 @@ def _record_type_event(session: Session, candidate: DocumentCandidate) -> None:
             "queue": unknown.queue.value,
             "candidate_type_id": unknown.candidate_type_id,
         }
+        if unknown.multiple_documents:
+            data["unknown_type"]["multiple_documents"] = True
         reasons.append(unknown.reason)
     first = candidate.pages[0]
     record_event(
